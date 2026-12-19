@@ -1,0 +1,21 @@
+import { S3Client } from "../Clients/s3.client.js"
+import { BadRequestException } from "../Utils/Errors/exception.error.js"
+
+class FileService extends S3Client {
+async uploadFile (file:Express.Multer.File, key:string){
+    if(!file || !key) new BadRequestException("File or key is missed" , null , 'FILE_KEY_MISSED')
+        if(!file.mimetype || !file.path) new BadRequestException("Mimetype or path are missed" ,null , "MIMETYPE_PATH_MISSED")
+         
+         const fileKey = `${key}/${file.filename}`
+         
+         await this.putObjectClient(fileKey,file)
+          return this.getSignedUrl(fileKey)  
+}
+deleteFile(key:string){
+    return this.deleteObjectClient(key)
+}
+deleteFiles(keys:string[]){
+    return this.deleteObjectsClient(keys)
+}
+}
+export default FileService ;
