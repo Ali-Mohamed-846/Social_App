@@ -165,16 +165,14 @@ class UserService {
         if (!Types.ObjectId.isValid(userId)) {
             throw new BadRequestException("Invalid ID", null, "ID_INVALID");
         }
-        const followers = await this.followRepo.findDocuments({
-            following: new Types.ObjectId(userId)
-        });
+        const followers = await this.followRepo.findDocuments({ following: new Types.ObjectId(userId) }, null, { populate: { path: "follower", select: "firstName lastName profilePicture" } });
         return { count: followers.length, followers };
     };
     getFollowing = async (userId) => {
         if (!Types.ObjectId.isValid(userId)) {
             throw new BadRequestException("Invalid ID", null, "ID_INVALID");
         }
-        const following = await this.followRepo.findDocuments({ follower: new Types.ObjectId(userId) });
+        const following = await this.followRepo.findDocuments({ follower: new Types.ObjectId(userId) }, null, { populate: { path: "following", select: "firstName lastName profilePicture" } });
         return { count: following.length, following };
     };
     searchUsers = async (userId, search) => {

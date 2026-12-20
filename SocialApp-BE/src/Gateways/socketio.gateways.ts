@@ -10,11 +10,18 @@ let io: Server | null = null
 function socketAuthentication(socket: Socket, next: Function) {
   const token = socket.handshake.auth.authorization
 
-  const decodedData = tokenService.verifyToken({token,secret: process.env.USER_ACCESS_TOKEN_SECRET as string})
+  if (!token) {
+    return next(new Error("Authentication token is required"));
+  }
 
-if (typeof decodedData === "string" || !("_id" in decodedData)) {
-    return next(new Error("Invalid token payload"))
-}
+  const decodedData = tokenService.verifyToken({
+    token,
+    secret: process.env.USER_ACCESS_TOKEN_SECRET as string
+  });
+
+  if (typeof decodedData === "string" || !("_id" in decodedData)) {
+    return next(new Error("Invalid token payload"));
+  }
 
   socket.data = { userId: decodedData._id }
 

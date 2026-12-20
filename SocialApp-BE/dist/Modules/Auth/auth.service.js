@@ -54,7 +54,13 @@ class AuthenticationService {
         });
     }
     buildTokens(user) {
-        const payload = { _id: user._id, email: user.email, role: user.role };
+        const payload = {
+            _id: user._id,
+            email: user.email,
+            role: user.role,
+            firstName: user.firstName,
+            lastName: user.lastName
+        };
         const accessToken = this.tokenService.generateToken({
             payload,
             secret: userEnvConfig.access_token_secret,

@@ -7,7 +7,13 @@ export const connectedSockets = new Map();
 let io = null;
 function socketAuthentication(socket, next) {
     const token = socket.handshake.auth.authorization;
-    const decodedData = tokenService.verifyToken({ token, secret: process.env.USER_ACCESS_TOKEN_SECRET });
+    if (!token) {
+        return next(new Error("Authentication token is required"));
+    }
+    const decodedData = tokenService.verifyToken({
+        token,
+        secret: process.env.USER_ACCESS_TOKEN_SECRET
+    });
     if (typeof decodedData === "string" || !("_id" in decodedData)) {
         return next(new Error("Invalid token payload"));
     }

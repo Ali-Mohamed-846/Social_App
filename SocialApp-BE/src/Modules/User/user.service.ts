@@ -251,23 +251,25 @@ getPrivacy = async (userId: Types.ObjectId | string) => {
             throw new BadRequestException("Invalid ID",  null, "ID_INVALID");
         }
 
-        const followers = await this.followRepo.findDocuments({
-            following: new Types.ObjectId(userId)
-        });
+      const followers = await this.followRepo.findDocuments( { following: new Types.ObjectId(userId) },null, { populate: { path: "follower", select: "firstName lastName profilePicture" } }
+);
 
         return {count: followers.length,followers};
     };
 
-    getFollowing = async (userId: string) => {
+   getFollowing = async (userId: string) => {
+    if (!Types.ObjectId.isValid(userId)) {
+        throw new BadRequestException("Invalid ID", null, "ID_INVALID");
+    }
 
-        if (!Types.ObjectId.isValid(userId)) {
-            throw new BadRequestException("Invalid ID",  null, "ID_INVALID");
-        }
+    const following = await this.followRepo.findDocuments(
+        { follower: new Types.ObjectId(userId) },
+        null,
+        { populate: { path: "following", select: "firstName lastName profilePicture" } }
+    );
 
-        const following = await this.followRepo.findDocuments({follower: new Types.ObjectId(userId)});
-
-        return { count:following.length, following};
-    };
+    return { count: following.length, following };
+};
 
 searchUsers = async (userId: Types.ObjectId, search: string) => {
   if (!search.trim()) return [];

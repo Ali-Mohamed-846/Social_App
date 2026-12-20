@@ -16,13 +16,13 @@ $("#login").click(() => {
     }).then(function (response) {
         console.log({ response });
         const { message, data } = response.data
-        if (message == "Done") {
-            localStorage.setItem('token', data.credentials.access_token);
-            window.location.href = 'chat.html';
-        } else {
-            console.log("In-valid email or password");
-            alert("In-valid email or password")
-        }
+    if (response.data.success === true) {
+    localStorage.setItem('token', data.accessToken);
+    window.location.href = 'chat.html';
+} else {
+    alert("Invalid email or password");
+}
+
     }).catch(function (error) {
         console.log(error);
     });

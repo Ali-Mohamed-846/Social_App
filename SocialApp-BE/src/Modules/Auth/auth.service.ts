@@ -76,7 +76,13 @@ private userRepo = new UserRepository();
   }
 
   buildTokens(user: Partial<IUser>) {
-  const payload = { _id: user._id, email: user.email, role: user.role };
+const payload = {
+    _id: user._id,
+    email: user.email,
+    role: user.role,
+    firstName: user.firstName,
+    lastName: user.lastName
+};
 
   const accessToken = this.tokenService.generateToken({
     payload,

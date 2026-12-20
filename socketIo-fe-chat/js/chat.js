@@ -5,7 +5,7 @@ const token = localStorage.getItem("token");
 let globalProfile = {};
 const headers = {
     'Content-Type': 'application/json; charset=UTF-8',
-    'authorization': token
+    'authorization': `Bearer ${token}`
 };
 const clientIo = io(baseURL, {auth: { authorization: token }})
 
@@ -104,51 +104,123 @@ function SayHi(){
 
 // Show Friends list  and groups list
 function getUserData() {
-    axios({
-        method: 'get',
-        url: `${baseURL}/api/users/followers/`,
-        headers
-    }).then(function (response) {
-        const {data} = response.data?.data;
+    Promise.all([
+        axios({
+            method: 'get',
+            url: `${baseURL}/api/users/followers`,
+            headers
+        }),
+
+        axios({
+            method: 'get',
+            url: `${baseURL}/api/users/following`,
+            headers
+        })
+
+    ]).then(function ([followersResponse, followingResponse]) {
+
+        const followers = followersResponse.data.data;
+        const following = followingResponse.data.data;
 
         let imagePath = avatar;
-        document.getElementById("profileImage").src = imagePath
-        document.getElementById("userName").innerHTML = `${globalProfile.firstName}`
-        
-        showUsersData(data.requests)
-        showGroupList(data.groups)
+
+        document.getElementById("profileImage").src = imagePath;
+        document.getElementById("userName").innerHTML = `${globalProfile.firstName}`;
+
+        // IDs of people you follow
+        const followingIds = new Set(
+            following.map(item => item.following?._id?.toString())
+        );
+
+        // Friends: both follow each other
+        const friends = followers.filter(item =>
+            followingIds.has(item.follower?._id?.toString())
+        );
+
+        // Following: you follow them, but they don't follow you
+        const followingOnly = following.filter(item =>
+            !followers.some(f =>
+                f.follower?._id?.toString() === item.following?._id?.toString()
+            )
+        );
+
+        // Followers: they follow you, but you don't follow them
+        const followersOnly = followers.filter(item =>
+            !followingIds.has(item.follower?._id?.toString())
+        );
+
+        showUsersData(friends);
+        showFollowingList(followingOnly);
+        showFollowersList(followersOnly);
+
     }).catch(function (error) {
-        console.log(error);
+        console.log(error.response?.data || error);
     });
 }
 
 
-//=========================================== PRIVATE CHAT ====================================//
 // Show friends list
 function showUsersData(users = []) {
+    let cartonna = '';
 
-    let cartonna = ``
     for (let i = 0; i < users.length; i++) {
-        let friend ;        
-        if(globalProfile._id == users[i].requestToId._id.toString()){
-            friend = users[i].requestFromId            
-        }else{
-            friend = users[i].requestToId
-        }
-        
-        let imagePath = avatar;
+        let friend = users[i].follower;
+
+        let imagePath = friend?.profilePicture || avatar;
+
         cartonna += `
         <div onclick="displayChatUser('${friend?._id}')" class="chatUser my-2">
-        <img class="chatImage" src="${imagePath}" alt="" srcset="">
-        <span class="ps-2">${friend?.firstName}  ${friend?.lastName}</span>
-        <span id="${"c_" + users[i]._id}" class="ps-2 closeSpan">
-           🟢
-        </span>
+            <img class="chatImage" src="${imagePath}" alt="">
+            <span class="ps-2">${friend?.firstName} ${friend?.lastName}</span>
+            <span id="${"c_" + users[i]._id}" class="ps-2 closeSpan">
+                🟢
+            </span>
         </div>
-        
-        `
+        `;
     }
+
     document.getElementById('chatUsers').innerHTML = cartonna;
+}
+
+// Show Following list
+function showFollowingList(users = []) {
+    let cartonna = '';
+
+    for (let i = 0; i < users.length; i++) {
+        let friend = users[i].following;
+
+        let imagePath = friend?.profilePicture || avatar;
+
+        cartonna += `
+        <div onclick="displayChatUser('${friend?._id}')" class="chatUser my-2">
+            <img class="chatImage" src="${imagePath}" alt="">
+            <span class="ps-2">${friend?.firstName} ${friend?.lastName}</span>
+        </div>
+        `;
+    }
+
+    document.getElementById('chatFollowing').innerHTML = cartonna;
+}
+
+
+// Show Followers list
+function showFollowersList(users = []) {
+    let cartonna = '';
+
+    for (let i = 0; i < users.length; i++) {
+        let friend = users[i].follower;
+
+        let imagePath = friend?.profilePicture || avatar;
+
+        cartonna += `
+        <div onclick="displayChatUser('${friend?._id}')" class="chatUser my-2">
+            <img class="chatImage" src="${imagePath}" alt="">
+            <span class="ps-2">${friend?.firstName} ${friend?.lastName}</span>
+        </div>
+        `;
+    }
+
+    document.getElementById('chatFollowers').innerHTML = cartonna;
 }
 
 //  Show chat conversation when sending new message
